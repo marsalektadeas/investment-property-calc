@@ -15,6 +15,22 @@
 - **Lead capture:** zatím **jen CTA** do free kalkulačky, žádný sběr e-mailů.
 - **Produkce:** https://realapp-gamma.vercel.app (Vercel auto-deploy z `main`).
   Pozn.: `realapp.vercel.app` patří jinému projektu.
+  Naposledy nasazeno 2026-08-17 (PR #2 — zadání úvěru + opravy hypotéky).
+
+## Kde začít příště (stav 2026-08-17)
+
+Splátka hypotéky je uzavřená — příčina byla ve vstupu, ne ve výpočtu, viz sekci
+níže. Zbývá v tomto pořadí:
+
+1. ~~`otherIncome` + odpisy jako jedna oprava~~ → hotovo 2026-12-15, viz „Audit výpočtů".
+2. **Interpretační věta nad výsledky** — z produktového seznamu nejlepší poměr
+   práce/dopad. Čistý frontend nad existujícími daty.
+3. **#9 DSCR / break-even po fixaci** — čeká na produktové rozhodnutí (označit
+   jako „rok 1", nebo přidat druhou hodnotu).
+4. ~~#7 odpisy 1,125 %~~ → hotovo 2026-12-15.
+
+Mimo backlog: `middleware.ts` je v Next.js 16 deprecated ve prospěch `proxy`
+(warning ve výpisu dev serveru). Nic neblokuje, ~půl hodiny práce.
 
 ## Klíčová rozhodnutí
 
@@ -164,34 +180,35 @@ znamenalo s výchozí akontací 900 tis. úvěr jen 4,1 mil. Rozpad rozdílu:
 čistou anuitu a pojištění drží v provozních nákladech) · LTV > 100 % (hypotéka
 zahrnující rekonstrukci) · clamp akontace se provede tiše, bez hlášky.
 
+## Audit výpočtů — pět oprav (hotovo 2026-12-15)
+
+| Co | Předtím | Teď |
+|---|---|---|
+| Počáteční rezerva | v investici, při prodeji zmizela | při prodeji se vrací nominálně, bez úroku |
+| Roční výnos | CAGR jen z počáteční investice (7,4 % a přesto prohra s ETF 7 %) | IRR včetně doplatků (`lib/irr.ts`), 6,8 % |
+| Daň z prodeje | default 0 %, „po 5 letech 0 %" | default 15 %, uplatní se jen při držení < 10 let; odečítá náklady, přičítá odpisy |
+| `otherIncome` | jen v headline kartě | v projekcích, roste s nájmem; karta čte `projections[0]` |
+| Odpisy | 1,5 % ročně | 1,4 % v 1. roce, pak 3,4 % (`lib/depreciation.ts`) |
+
+Výchozí příklad: ETF vede o 54 tis. Kč (dřív o 204 tis.). `annualizedROI` může být
+`null`; do BuyFlatu se posílá 0, protože jeho UI na `null` padá.
+
+Zjednodušení: prodej v roce 10 bereme jako splněný časový test, stavba = 75 % ceny.
+Daňová pravidla ověřit s daňovým poradcem.
+
 ## Otevřené TODO (doladíme příště)
 
 ### Výpočty (z analýzy, zbývající)
-- **#2** `taxableIncome` v měsíčním cashflow ignoruje daňový režim a úrok
-  (`lib/cashflow.ts`) — kosmetické, pole se zdá nepoužité v UI.
 - **#4** ~~headline splátka ignoruje sazbu po fixaci~~ → vyřešeno celé.
   `totalInterest`/`totalPaid` v `calcMortgage` se počítají sumou z amortizační
   tabulky místo `splátka × počet měsíců` (na 4 mil. / 5,2 % → 4,5 % šlo
   o nadhodnocení úroku o 447 tis. Kč). Panel Hypotéka navíc píše u splátky po
   fixaci sazbu, ze které se počítá — scénář ji posouvá (konzervativní +1 p.b.),
   takže dřív nesouhlasila se sliderem nad ní.
-- **#5** `otherIncome` je HORŠÍ, než tu stálo (ověřeno 2026-08-17): nejen že se
-  krátí neobsazeností — do `buildProjections` **nevstupuje vůbec**, používá se
-  jen v `lib/cashflow.ts:58`. Při parkování 2 000 Kč/měs ukáže headline karta
-  −6 055 Kč, ale graf a tabulka pro tentýž rok −7 755 Kč; za 10 let chybí
-  v exitu a ETF srovnání ~228 tis. Kč. Latentní jen proto, že default je 0.
-- **#8** Odpisy se počítají v projekcích, ale `calcMonthlyCashflow` volá
-  `calcTax` bez nich → headline karta zdaňuje rok 1 jinak než tabulka.
-  U výchozích hodnot schované (daň = 0), při LTV 22 % / nájmu 22 000 rozdíl
-  629 Kč/měs. Společná příčina s #5: **rok 1 se počítá dvěma nezávislými
-  cestami.** Opravit najednou — nechat headline kartu číst `projections[0]`,
-  jinak se stejná divergence vrátí u dalšího pole.
 - **#9** DSCR a break-even obsazenost (`lib/metrics.ts:34,43`) znají jen splátku
   před fixací. U konzervativního scénáře splátka po fixaci vyskočí o ~10 %,
   což DSCR nevidí. Produktové rozhodnutí: označit jako „rok 1", nebo přidat
   druhou hodnotu.
-- **#6** Daň z kapitálového zisku neodečítá rekonstrukci/náklady na pořízení.
-- **#7** Odpisy 1,125 % p.a. — zjednodušení (skupina 5 reálně 1,4 % → 3,4 %).
 
 ### Produkt / konverze
 - **E-mail gate na PDF export** = plnohodnotný lead magnet. Návrh: Supabase

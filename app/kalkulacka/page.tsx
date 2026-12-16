@@ -49,7 +49,12 @@ export default function Home() {
 
     const payload = {
       metrics: result.metrics,
-      exit: result.exit,
+      // BuyFlat čeká u výnosů vždy číslo, na null by spadl
+      exit: {
+        ...result.exit,
+        annualizedROI: result.exit.annualizedROI ?? 0,
+        realAnnualizedROI: result.exit.realAnnualizedROI ?? 0,
+      },
       alternative: result.alternative,
       params: {
         purchasePrice: params.property.purchasePrice,

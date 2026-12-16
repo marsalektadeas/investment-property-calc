@@ -1,4 +1,12 @@
-import type { AlternativeResult, YearlyProjection } from '@/types'
+import type { AlternativeResult, ExitResult, YearlyProjection } from '@/types'
+
+interface AlternativeInput {
+  initialInvestment: number
+  projections: YearlyProjection[]
+  exit: ExitResult
+  returnRate: number            // % ročně
+  holdingYears: number
+}
 
 /**
  * Fér srovnání „koupím nemovitost" vs. „dám peníze do ETF" na jednom
@@ -11,7 +19,7 @@ import type { AlternativeResult, YearlyProjection } from '@/types'
  *     přebytek (kladný cashflow).
  *
  * Nemovitost — na účtu:
- *   čistý výtěžek z prodeje (netSaleProfit) + přebytkový nájem (kladný cashflow)
+ *   čistý výtěžek z prodeje (netSaleProfit) + vrácená rezerva + přebytkový nájem (kladný cashflow)
  *   reinvestovaný alternativní sazbou až do horizontu. Doplatky jsou utopené
  *   v nemovitosti (dostaneš je zpět v ceně při prodeji).
  *
@@ -21,29 +29,29 @@ import type { AlternativeResult, YearlyProjection } from '@/types'
  *   spotřebují stejnou hotovost a jsou přímo srovnatelné jako zůstatky na účtu.
  *
  * Rozdíl (advantage) je matematicky totožný s klasickým opportunity-cost
- * modelem (netSaleProfit + FV(všech cashflow) − FV(počátečního kapitálu)),
+ * modelem (netSaleProfit + rezerva + FV(všech cashflow) − FV(počátečního kapitálu)),
  * jen jsou obě strany prezentované jako reálné terminální zůstatky, ne jako
  * salda očištěná o oportunitní náklad.
  */
-export function calcAlternative(
-  initialInvestment: number,
-  projections: YearlyProjection[],
-  netSaleProfit: number,
-  returnRate: number,
-  holdingYears: number,
-): AlternativeResult {
+export function calcAlternative({
+  initialInvestment,
+  projections,
+  exit: { netSaleProfit, returnedReserve },
+  returnRate,
+  holdingYears,
+}: AlternativeInput): AlternativeResult {
   const rate = returnRate / 100
 
   // Budoucí hodnota částky vložené na konci roku Y → roste (holdingYears − Y) let.
   const fvAtRate = (amount: number, yearIndex: number) =>
     amount * Math.pow(1 + rate, Math.max(0, holdingYears - (yearIndex + 1)))
 
-  // Nemovitost: výtěžek z prodeje + reinvestovaný přebytkový (kladný) cashflow.
+  // Nemovitost: výtěžek z prodeje + vrácená rezerva + reinvestovaný přebytkový (kladný) cashflow.
   const reinvestedSurplus = projections.reduce(
     (sum, p, i) => sum + fvAtRate(Math.max(0, p.netCashflow), i),
     0,
   )
-  const propertyFinalWealth = netSaleProfit + reinvestedSurplus
+  const propertyFinalWealth = netSaleProfit + returnedReserve + reinvestedSurplus
 
   // ETF: počáteční kapitál + doplatky (záporný cashflow) investované do ETF.
   const baseGrowth = initialInvestment * Math.pow(1 + rate, holdingYears)
@@ -60,7 +68,7 @@ export function calcAlternative(
 
   const totalReturn = finalPortfolio - totalContributed
   const totalROI = totalContributed > 0 ? (totalReturn / totalContributed) * 100 : 0
-  // Každá koruna v ETF roste alternativní sazbou → CAGR = sazba.
+  // Každá koruna v ETF roste alternativní sazbou → roční výnos = sazba.
   const annualizedROI = holdingYears > 0 ? returnRate : 0
   const advantage = propertyFinalWealth - finalPortfolio
 
@@ -73,6 +81,7 @@ export function calcAlternative(
     advantage,
     netSaleProfit,
     reinvestedSurplus,
+    returnedReserve,
     etfBaseGrowth: baseGrowth,
     etfTopUpsInvested: topUpsInvested,
   }

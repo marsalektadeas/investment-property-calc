@@ -109,6 +109,7 @@ export function PropertyInputs() {
         unit="Kč"
         onChange={(v) => setProperty({ initialReserve: v })}
         formatDisplay={formatCZK}
+        hint="při prodeji se vrátí"
       />
     </SectionCard>
   )

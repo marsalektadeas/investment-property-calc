@@ -47,7 +47,7 @@ export interface MacroParams {
 export interface ExitParams {
   holdingYears: number
   sellingCosts: number          // % z prodejní ceny
-  capitalGainsTax: number       // % ze zisku
+  capitalGainsTax: number       // % ze zisku, uplatní se jen před splněním časového testu
   alternativeReturnRate: number // % ročně (alternativní investice)
 }
 
@@ -85,14 +85,13 @@ export interface MonthlyCashflow {
   mortgagePayment: number
   noi: number                   // Net Operating Income (bez hypotéky)
   cashflow: number              // po hypotéce
-  taxableIncome: number
   tax: number
   netCashflow: number           // po daních
 }
 
 export interface YearlyProjection {
   year: number
-  rent: number
+  rent: number                  // hrubý nájem + další příjmy
   effectiveRent: number
   operatingCosts: number
   noi: number
@@ -111,6 +110,7 @@ export interface YearlyProjection {
   propertyValue: number
   equity: number
   tax: number
+  depreciation: number          // uplatněný daňový odpis
 }
 
 export interface KeyMetrics {
@@ -138,17 +138,18 @@ export interface ExitResult {
   sellingCosts: number
   capitalGainsTax: number
   netSaleProfit: number
+  returnedReserve: number       // počáteční rezerva vrácená při prodeji (bez úročení)
   totalCashflow: number         // kumulovaný cashflow za dobu držení
-  totalReturn: number           // čistý zisk z prodeje + cashflow
+  totalReturn: number           // čistý zisk z prodeje + vrácená rezerva + cashflow − investice
   totalROI: number              // % z počáteční investice
-  annualizedROI: number         // % ročně (CAGR)
+  annualizedROI: number | null  // % ročně (IRR včetně doplatků), null = nedefinováno
   // Reálné (po inflaci) varianty — přepočet na dnešní kupní sílu.
   // Terminální hodnoty (cena, zisk z prodeje…) se diskontují (1+inflace)^roky přímo v komponentě;
   // tyto čtyři závisí na kumulovaném cashflow, tak se počítají tady se správným per-year diskontem.
   realTotalCashflow: number
   realTotalReturn: number
   realTotalROI: number
-  realAnnualizedROI: number     // reálný CAGR ≈ nominální − inflace
+  realAnnualizedROI: number | null     // reálné IRR ≈ nominální − inflace
 }
 
 export interface AlternativeResult {
@@ -161,6 +162,7 @@ export interface AlternativeResult {
   // Rozpad „Koupím nemovitost"
   netSaleProfit: number         // čistý výtěžek z prodeje (= exit.netSaleProfit)
   reinvestedSurplus: number     // přebytkový (kladný) cashflow reinvestovaný do konce
+  returnedReserve: number       // vrácená počáteční rezerva
   // Rozpad „Dám do ETF"
   etfBaseGrowth: number         // počáteční kapitál složeně úročený
   etfTopUpsInvested: number     // doplatky (záporný cashflow) investované do ETF

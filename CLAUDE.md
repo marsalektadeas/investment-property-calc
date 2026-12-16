@@ -30,10 +30,10 @@ User input → setter → calculate() → store.result → components re-render
 1. `applyScenario()` — adjusts params for conservative/realistic/optimistic
 2. `calcMortgage()` — loan amount, LTV, monthly payment
 3. `buildAmortizationTable()` — full month-by-month amortization with rate change after fixation
-4. `calcMonthlyCashflow()` — year-1 snapshot used in SummaryCards
-5. `buildProjections()` — yearly projections for full holding period; costs inflate annually, rent grows annually
+4. `buildProjections()` — yearly projections for full holding period; costs inflate annually, rent grows annually
+5. `calcMonthlyCashflow()` — year-1 snapshot for SummaryCards, derived from `projections[0]` (never compute year 1 separately)
 6. `calcMetrics()` — Cap Rate, CoC, DSCR, break-even, payback
-7. `calcExit()` — projected sale price, net profit, CAGR
+7. `calcExit()` — projected sale price, net profit, IRR (includes yearly top-ups); the initial reserve is returned at sale without interest
 
 ### Key types (`/types/index.ts`)
 
@@ -52,7 +52,9 @@ Use `pickCashflow()` and `pickCumulative()` from `/utils/projectionHelpers.ts` t
 - **Paušál:** 30 % flat expense deduction (max 600 000 Kč/year)
 - **Skutečné náklady:** `operatingCosts + interest + depreciation` deducted
 
-Depreciation (`1.5 % × 75 % × purchasePrice`) is computed in `buildProjections` and passed into `calcTax` as part of `annualOperatingCosts` — not inside `calcTax` itself.
+Depreciation (`calcDepreciation()` in `/lib/depreciation.ts`: 75 % of price, 1.4 % in year 1, then 3.4 %) is computed in `buildProjections` and passed into `calcTax` as part of `annualOperatingCosts` — not inside `calcTax` itself.
+
+Capital gains tax (`/lib/exit.ts`) applies only when `holdingYears < 10`. Its base deducts acquisition, renovation and selling costs, and adds back claimed depreciation.
 
 ### Scenarios
 
