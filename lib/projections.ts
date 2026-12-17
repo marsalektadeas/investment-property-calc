@@ -1,10 +1,11 @@
 import type { InputParams, YearlyProjection } from '@/types'
 import { buildAmortizationTable } from './mortgage'
 import { calcAnnualOperatingCosts, calcTax } from './cashflow'
+import { calcDepreciation } from './depreciation'
 import { toReal } from '@/utils/inflation'
 
 export function buildProjections(params: InputParams, loanAmount: number): YearlyProjection[] {
-  const { rental, macro, mortgage, tax, property } = params
+  const { rental, macro, mortgage, property } = params
   const years = params.exit.holdingYears
   const amortization = buildAmortizationTable(loanAmount, mortgage)
 
@@ -16,7 +17,7 @@ export function buildProjections(params: InputParams, loanAmount: number): Yearl
 
   for (let year = 1; year <= years; year++) {
     const rentGrowthFactor = Math.pow(1 + rental.annualRentGrowth / 100, year - 1)
-    const monthlyRent = rental.monthlyRent * rentGrowthFactor
+    const monthlyRent = (rental.monthlyRent + rental.otherIncome) * rentGrowthFactor
     const monthlyEffectiveRent = monthlyRent * (1 - rental.vacancyRate / 100)
     const annualEffectiveRent = monthlyEffectiveRent * 12
 
@@ -56,16 +57,11 @@ export function buildProjections(params: InputParams, loanAmount: number): Yearl
     const noi = annualEffectiveRent - annualOperatingCosts
     const cashflow = noi - annualPayment
 
-    // Odpisy — předáme do calcTax přes upravené params
-    const depreciationAmount =
-      tax.depreciation && tax.regime === 'skutecne'
-        ? property.purchasePrice * 0.75 * 0.015
-        : 0
-
+    const depreciation = calcDepreciation(params, year)
     const annualTax = calcTax(
       paramsThisYear,
       annualEffectiveRent,
-      annualOperatingCosts + depreciationAmount,
+      annualOperatingCosts + depreciation,
       annualInterest,
       annualPayment,
     )
@@ -103,6 +99,7 @@ export function buildProjections(params: InputParams, loanAmount: number): Yearl
       propertyValue,
       equity,
       tax: annualTax,
+      depreciation,
     })
   }
 

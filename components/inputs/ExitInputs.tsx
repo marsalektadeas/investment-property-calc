@@ -3,6 +3,7 @@
 import { useCalculatorStore } from '@/store/useCalculatorStore'
 import { SliderInput } from '@/components/ui/SliderInput'
 import { SectionCard } from './SectionCard'
+import { CAPITAL_GAINS_EXEMPTION_YEARS } from '@/constants/tax'
 
 export function ExitInputs() {
   const { params, setExit } = useCalculatorStore()
@@ -37,7 +38,11 @@ export function ExitInputs() {
         step={1}
         unit="%"
         onChange={(v) => setExit({ capitalGainsTax: v })}
-        hint="Po 5 letech 0 %"
+        hint={
+          exit.holdingYears >= CAPITAL_GAINS_EXEMPTION_YEARS
+            ? `Neplatí se, držení ${CAPITAL_GAINS_EXEMPTION_YEARS}+ let`
+            : `Platí se při držení pod ${CAPITAL_GAINS_EXEMPTION_YEARS} let`
+        }
       />
       <SliderInput
         label="Výnos alternativy"

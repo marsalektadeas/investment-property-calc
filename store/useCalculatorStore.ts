@@ -45,12 +45,8 @@ function calculate(params: InputParams): CalculationResult {
   const loanAmount = adjustedParams.property.purchasePrice - adjustedParams.property.equity
   const mortgage = calcMortgage(adjustedParams.property, adjustedParams.mortgage)
 
-  // Měsíční úrok (rok 1, měsíc 1)
-  const monthlyInterest = loanAmount * (adjustedParams.mortgage.interestRate / 100 / 12)
-
-  const monthly = calcMonthlyCashflow(adjustedParams, mortgage.monthlyPayment, monthlyInterest)
-
   const projections = buildProjections(adjustedParams, loanAmount)
+  const monthly = calcMonthlyCashflow(projections[0])
 
   // Počáteční investice pro metriky
   const acquisitionCosts =
@@ -64,13 +60,13 @@ function calculate(params: InputParams): CalculationResult {
   const metrics = calcMetrics(adjustedParams, mortgage, monthly, projections)
   const exit = calcExit(adjustedParams, projections, initialInvestment)
 
-  const alternative = calcAlternative(
+  const alternative = calcAlternative({
     initialInvestment,
     projections,
-    exit.netSaleProfit,
-    adjustedParams.exit.alternativeReturnRate,
-    adjustedParams.exit.holdingYears,
-  )
+    exit,
+    returnRate: adjustedParams.exit.alternativeReturnRate,
+    holdingYears: adjustedParams.exit.holdingYears,
+  })
 
   const sensitivity = calcSensitivity(adjustedParams, loanAmount, initialInvestment)
 

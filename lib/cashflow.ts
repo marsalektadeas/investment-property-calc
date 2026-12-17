@@ -1,4 +1,4 @@
-import type { InputParams, MonthlyCashflow } from '@/types'
+import type { InputParams, MonthlyCashflow, YearlyProjection } from '@/types'
 
 /**
  * Roční provozní náklady (bez hypotéky)
@@ -46,42 +46,18 @@ export function calcTax(
 }
 
 /**
- * Měsíční cashflow (rok 0, bez růstu nájmu)
+ * Měsíční pohled na rok 1. Čte přímo projekci, aby se karta nemohla rozejít
+ * s grafem a tabulkou.
  */
-export function calcMonthlyCashflow(
-  params: InputParams,
-  monthlyMortgage: number,
-  monthlyInterest: number,
-): MonthlyCashflow {
-  const { rental, costs } = params
-
-  const grossRent = rental.monthlyRent + rental.otherIncome
-  const effectiveRent = grossRent * (1 - rental.vacancyRate / 100)
-
-  const annualOperatingCosts = calcAnnualOperatingCosts(params)
-  const monthlyOperatingCosts = annualOperatingCosts / 12
-
-  const noi = effectiveRent - monthlyOperatingCosts
-  const cashflow = noi - monthlyMortgage
-
-  const annualTax = calcTax(
-    params,
-    effectiveRent * 12,
-    annualOperatingCosts,
-    monthlyInterest * 12,
-    monthlyMortgage * 12,
-  )
-  const monthlyTax = annualTax / 12
-
+export function calcMonthlyCashflow(firstYear: YearlyProjection): MonthlyCashflow {
   return {
-    grossRent,
-    effectiveRent,
-    operatingCosts: monthlyOperatingCosts,
-    mortgagePayment: monthlyMortgage,
-    noi,
-    cashflow,
-    taxableIncome: Math.max(0, effectiveRent * 12 - annualOperatingCosts) / 12,
-    tax: monthlyTax,
-    netCashflow: cashflow - monthlyTax,
+    grossRent: firstYear.rent / 12,
+    effectiveRent: firstYear.effectiveRent / 12,
+    operatingCosts: firstYear.operatingCosts / 12,
+    mortgagePayment: firstYear.mortgagePayment / 12,
+    noi: firstYear.noi / 12,
+    cashflow: firstYear.cashflow / 12,
+    tax: firstYear.tax / 12,
+    netCashflow: firstYear.netCashflow / 12,
   }
 }

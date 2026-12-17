@@ -33,13 +33,13 @@ export function calcSensitivity(
     const exit = calcExit(p, projections, initialInvestment)
 
     return ALT_DELTAS.map((altDelta) => {
-      const alternative = calcAlternative(
+      const alternative = calcAlternative({
         initialInvestment,
         projections,
-        exit.netSaleProfit,
-        params.exit.alternativeReturnRate + altDelta,
-        params.exit.holdingYears,
-      )
+        exit,
+        returnRate: params.exit.alternativeReturnRate + altDelta,
+        holdingYears: params.exit.holdingYears,
+      })
       return alternative.advantage
     })
   })

@@ -42,7 +42,7 @@ export const DEFAULT_PARAMS: InputParams = {
   exit: {
     holdingYears: 10,
     sellingCosts: 3,
-    capitalGainsTax: 0,         // po 5 letech osvobozeno
+    capitalGainsTax: 15,        // uplatní se jen při držení pod 10 let
     alternativeReturnRate: 7,   // % ročně (akciový trh)
   },
   scenario: 'realistic',

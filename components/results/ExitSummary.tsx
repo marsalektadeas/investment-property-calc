@@ -140,6 +140,13 @@ export function ExitSummary() {
           highlight="neutral"
           tooltip="Hotovost, kterou dostaneš v ruce v den prodeje: prodejní cena − zůstatek hypotéky − náklady na prodej − daň. Neobsahuje peníze, které jsi do nemovitosti během držení průběžně vkládal."
         />
+        {exit.returnedReserve > 0 && (
+          <Row
+            label="Vrácená počáteční rezerva"
+            value={`+ ${formatCZK(today(exit.returnedReserve))}`}
+            tooltip="Rezerva, kterou jsi odložil na začátku. Počítáme, že ji nevyčerpáš, takže ti na konci zůstane (bez úroku)."
+          />
+        )}
         <Row
           label="Kumulovaný cashflow"
           value={signedCZK(totalCashflow)}
@@ -162,9 +169,20 @@ export function ExitSummary() {
               </p>
             </div>
             <div className="bg-[#F8FAFC] rounded-lg p-3 text-center">
-              <p className="text-xs text-gray-400 mb-1">Anualizované ROI{real && ' · reálné'}</p>
-              <p className={`text-lg font-bold ${annualizedROI >= 0 ? 'text-green-600' : 'text-red-500'}`}>
-                {formatPercent(annualizedROI, 1)}
+              <p className="text-xs text-gray-400 mb-1 flex items-center justify-center gap-1.5">
+                Roční výnos (IRR){real && ' · reálný'}
+                <InfoTooltip text="Průměrný roční výnos všech vložených peněz — počáteční investice i pozdějších doplatků. Můžeš ho přímo porovnat s ročním výnosem ETF." />
+              </p>
+              <p
+                className={`text-lg font-bold ${
+                  annualizedROI === null
+                    ? 'text-gray-400'
+                    : annualizedROI >= 0
+                      ? 'text-green-600'
+                      : 'text-red-500'
+                }`}
+              >
+                {annualizedROI === null ? '—' : formatPercent(annualizedROI, 1)}
               </p>
             </div>
           </div>
@@ -196,7 +214,7 @@ export function ExitSummary() {
                 Koupím nemovitost
                 <InfoTooltip
                   align="left"
-                  text="Kolik reálně skončí na tvém účtu, když nemovitost koupíš a na konci prodáš. Čistý výtěžek z prodeje + přebytkový nájem (kladný cashflow) reinvestovaný alternativní sazbou. Doplatky do hypotéky dostáváš zpět v prodejní ceně."
+                  text="Kolik reálně skončí na tvém účtu, když nemovitost koupíš a na konci prodáš. Čistý výtěžek z prodeje + vrácená rezerva + přebytkový nájem (kladný cashflow) reinvestovaný alternativní sazbou. Doplatky do hypotéky dostáváš zpět v prodejní ceně."
                 />
               </p>
               <p className="text-base font-bold text-[#1E40AF]">
@@ -204,6 +222,9 @@ export function ExitSummary() {
               </p>
               <div className="mt-2 pt-2 border-t border-[#DBEAFE] space-y-1">
                 <BreakdownRow label="Čistý výtěžek z prodeje" value={formatCZK(today(alternative.netSaleProfit))} />
+                {alternative.returnedReserve > 0 && (
+                  <BreakdownRow label="+ Vrácená rezerva" value={formatCZK(today(alternative.returnedReserve))} />
+                )}
                 <BreakdownRow label="+ Reinvestovaný přebytek nájmu" value={formatCZK(today(alternative.reinvestedSurplus))} />
               </div>
             </div>
@@ -253,7 +274,7 @@ export function ExitSummary() {
               </p>
               <p>
                 <span className="font-semibold text-gray-700">Koupím nemovitost</span> ({formatCZK(today(alternative.propertyFinalWealth))}):
-                čistý výtěžek z prodeje ({formatCZK(today(exit.netSaleProfit))}) + přebytkový nájem reinvestovaný do ETF.
+                čistý výtěžek z prodeje ({formatCZK(today(exit.netSaleProfit))}) + vrácená rezerva + přebytkový nájem reinvestovaný do ETF.
                 Doplatky, které jsi během let posílal do hypotéky, dostáváš zpět v prodejní ceně.
               </p>
               <p>
